@@ -4,6 +4,7 @@ import { CalendarDays, FolderOpen, Home, ImagePlus, LayoutDashboard, LogOut } fr
 import modyLogo from "@/assets/mody-logo-transparent.png";
 import { Button } from "@/components/ui/button";
 import { ChatPanel } from "@/components/ChatPanel";
+import { AdminPushNotifications } from "@/components/AdminPushNotifications";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -70,15 +71,18 @@ function AdminLayout() {
               </Link>
             ))}
           </nav>
-          <Button
-            variant="ghost"
-            className="admin-touch-target gap-2 px-2 sm:px-3"
-            onClick={signOut}
-            aria-label="Se déconnecter"
-          >
-            <LogOut aria-hidden="true" />
-            <span className="hidden sm:inline">Déconnexion</span>
-          </Button>
+          <div className="flex items-center justify-end gap-1">
+            <AdminPushNotifications />
+            <Button
+              variant="ghost"
+              className="admin-touch-target gap-2 px-2 sm:px-3"
+              onClick={signOut}
+              aria-label="Se déconnecter"
+            >
+              <LogOut aria-hidden="true" />
+              <span className="hidden sm:inline">Déconnexion</span>
+            </Button>
+          </div>
         </div>
       </header>
       <Outlet />

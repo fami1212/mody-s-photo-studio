@@ -10,6 +10,7 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
+import { PwaRuntime } from "@/components/PwaRuntime";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
@@ -81,10 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "Mody — Photographe" },
       {
         name: "description",
-        content:
-          "Portfolio de Mody, photographe : portraits, mode, rue et éditorial.",
+        content: "Portfolio de Mody, photographe : portraits, mode, rue et éditorial.",
       },
       { name: "author", content: "Mody" },
+      { name: "theme-color", content: "#171717" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-title", content: "Mody Photo" },
       { property: "og:title", content: "Mody — Photographe" },
       {
         property: "og:description",
@@ -99,7 +103,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         href: appCss,
       },
       { rel: "icon", href: "/favicon.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/favicon.png" },
+      { rel: "apple-touch-icon", href: "/pwa-192.png", sizes: "192x192" },
+      { rel: "manifest", href: "/manifest.webmanifest" },
       {
         rel: "preconnect",
         href: "https://fonts.googleapis.com",
@@ -140,6 +145,7 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <PwaRuntime />
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster richColors position="top-center" />

@@ -22,6 +22,7 @@ import { Route as AuthenticatedAdminAccueilRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminDossiersRouteImport } from './routes/_authenticated/admin.dossiers'
 import { Route as AuthenticatedAdminPublicationsRouteImport } from './routes/_authenticated/admin.publications'
 import { Route as AuthenticatedAdminReservationsRouteImport } from './routes/_authenticated/admin.reservations'
+import { Route as ApiAdminPushSubscriptionRouteImport } from './routes/api/admin/push-subscription'
 import { Route as ApiPublicMediaRouteImport } from './routes/api/public/media'
 import { Route as ApiPublicChatBookingRouteImport } from './routes/api/public/chat.booking'
 
@@ -93,6 +94,12 @@ const AuthenticatedAdminReservationsRoute =
     path: '/reservations',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const ApiAdminPushSubscriptionRoute =
+  ApiAdminPushSubscriptionRouteImport.update({
+    id: '/api/admin/push-subscription',
+    path: '/api/admin/push-subscription',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicMediaRoute = ApiPublicMediaRouteImport.update({
   id: '/api/public/media',
   path: '/api/public/media',
@@ -116,6 +123,7 @@ export interface FileRoutesByFullPath {
   '/admin/dossiers': typeof AuthenticatedAdminDossiersRoute
   '/admin/publications': typeof AuthenticatedAdminPublicationsRoute
   '/admin/reservations': typeof AuthenticatedAdminReservationsRoute
+  '/api/admin/push-subscription': typeof ApiAdminPushSubscriptionRoute
   '/api/public/media': typeof ApiPublicMediaRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/chat/booking': typeof ApiPublicChatBookingRoute
@@ -131,6 +139,7 @@ export interface FileRoutesByTo {
   '/admin/dossiers': typeof AuthenticatedAdminDossiersRoute
   '/admin/publications': typeof AuthenticatedAdminPublicationsRoute
   '/admin/reservations': typeof AuthenticatedAdminReservationsRoute
+  '/api/admin/push-subscription': typeof ApiAdminPushSubscriptionRoute
   '/api/public/media': typeof ApiPublicMediaRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/chat/booking': typeof ApiPublicChatBookingRoute
@@ -149,6 +158,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/dossiers': typeof AuthenticatedAdminDossiersRoute
   '/_authenticated/admin/publications': typeof AuthenticatedAdminPublicationsRoute
   '/_authenticated/admin/reservations': typeof AuthenticatedAdminReservationsRoute
+  '/api/admin/push-subscription': typeof ApiAdminPushSubscriptionRoute
   '/api/public/media': typeof ApiPublicMediaRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/chat/booking': typeof ApiPublicChatBookingRoute
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/admin/dossiers'
     | '/admin/publications'
     | '/admin/reservations'
+    | '/api/admin/push-subscription'
     | '/api/public/media'
     | '/admin/'
     | '/api/public/chat/booking'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/admin/dossiers'
     | '/admin/publications'
     | '/admin/reservations'
+    | '/api/admin/push-subscription'
     | '/api/public/media'
     | '/admin'
     | '/api/public/chat/booking'
@@ -199,6 +211,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/dossiers'
     | '/_authenticated/admin/publications'
     | '/_authenticated/admin/reservations'
+    | '/api/admin/push-subscription'
     | '/api/public/media'
     | '/_authenticated/admin/'
     | '/api/public/chat/booking'
@@ -212,6 +225,7 @@ export interface RootRouteChildren {
   PartageTokenRoute: typeof PartageTokenRoute
   ShootingsSlugRoute: typeof ShootingsSlugRoute
   ShootingsIndexRoute: typeof ShootingsIndexRoute
+  ApiAdminPushSubscriptionRoute: typeof ApiAdminPushSubscriptionRoute
   ApiPublicMediaRoute: typeof ApiPublicMediaRoute
   ApiPublicChatBookingRoute: typeof ApiPublicChatBookingRoute
 }
@@ -309,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminReservationsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/api/admin/push-subscription': {
+      id: '/api/admin/push-subscription'
+      path: '/api/admin/push-subscription'
+      fullPath: '/api/admin/push-subscription'
+      preLoaderRoute: typeof ApiAdminPushSubscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/media': {
       id: '/api/public/media'
       path: '/api/public/media'
@@ -364,6 +385,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartageTokenRoute: PartageTokenRoute,
   ShootingsSlugRoute: ShootingsSlugRoute,
   ShootingsIndexRoute: ShootingsIndexRoute,
+  ApiAdminPushSubscriptionRoute: ApiAdminPushSubscriptionRoute,
   ApiPublicMediaRoute: ApiPublicMediaRoute,
   ApiPublicChatBookingRoute: ApiPublicChatBookingRoute,
 }

@@ -77,5 +77,7 @@ export async function insertPublicBooking(
   const { error } = await db.from("bookings").insert(row);
   if (error?.code === "23505") return false;
   if (error) throw new Error("Impossible d'enregistrer la réservation.");
+  const { notifyAdminsOfNewBooking } = await import("./admin-push.server");
+  await notifyAdminsOfNewBooking();
   return true;
 }
