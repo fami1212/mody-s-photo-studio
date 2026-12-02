@@ -14,6 +14,31 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          p256dh: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          p256dh: string
+          user_id: string
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          p256dh?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           admin_notes: string | null
@@ -30,6 +55,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -71,6 +97,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cover_photo_id?: string | null
           created_at?: string
@@ -110,6 +137,7 @@ export type Database = {
           thumb_path: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_path?: string | null
@@ -150,6 +178,7 @@ export type Database = {
           position: number
           post_id: string
         }
+        ComputedFields: never
         Insert: {
           photo_id: string
           position?: number
@@ -192,6 +221,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           category?: string | null
@@ -243,6 +273,7 @@ export type Database = {
           id: number
           key: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -265,6 +296,7 @@ export type Database = {
           label: string | null
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           expires_at?: string | null
@@ -302,6 +334,7 @@ export type Database = {
           slug: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           description: string
@@ -334,6 +367,7 @@ export type Database = {
           id: string
           share_path: string | null
         }
+        ComputedFields: never
         Insert: {
           hero_path?: string | null
           id?: string
@@ -353,6 +387,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -372,6 +407,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      check_chat_rate_limit: { Args: { p_client_ip: string }; Returns: boolean }
+      get_public_booking_dates: {
+        Args: { p_end_date: string; p_start_date: string }
+        Returns: {
+          booked_times: string[]
+          event_date: string
+          fully_booked: boolean
+        }[]
+      }
       is_booking_slot_available: {
         Args: { p_event_date: string; p_event_time: string }
         Returns: boolean
