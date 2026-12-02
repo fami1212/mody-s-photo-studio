@@ -396,6 +396,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_public_booking_dates: {
+        Args: { p_end_date: string; p_start_date: string }
+        Returns: { booked_times: string[]; event_date: string; fully_booked: boolean }[]
+      }
       is_booking_slot_available: {
         Args: { p_event_date: string; p_event_time: string }
         Returns: boolean

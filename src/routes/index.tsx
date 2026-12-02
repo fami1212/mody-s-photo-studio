@@ -1,9 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   CalendarDays,
   Camera,
   Copy,
+  Clock,
   LockKeyhole,
   MessageCircle,
   Send,
@@ -24,8 +26,17 @@ import gallery3 from "@/assets/gallery-3.jpg";
 import gallery4 from "@/assets/gallery-4.jpg";
 import modyLogo from "@/assets/mody-logo-transparent.png";
 import { Button } from "@/components/ui/button";
+import { Calendar as AvailabilityCalendar } from "@/components/ui/calendar";
 import { ChatPanel } from "@/components/ChatPanel";
-import { submitBooking } from "@/lib/bookings.functions";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { getPublicBookingDates, submitBooking } from "@/lib/bookings.functions";
 import { listRecentPublishedPhotos } from "@/lib/gallery.functions";
 import { getRequestOrigin } from "@/lib/origin.functions";
 import { getAppearance } from "@/lib/appearance.functions";
@@ -215,6 +226,9 @@ const allOffers = pricingSections.flatMap((section) =>
   section.offers.map((offer) => `${offer.label} — ${section.title} — ${offer.price}`),
 );
 
+const bookingHours = Array.from({ length: 14 }, (_, index) => String(index + 9).padStart(2, "0"));
+const bookingMinutes = Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0"));
+
 const initialReservation = {
   nom: "",
   telephone: "",
@@ -223,6 +237,23 @@ const initialReservation = {
   formule: allOffers[0] ?? "",
   message: "",
 };
+
+function formatLocalDate(date: Date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseLocalDate(value: string) {
+  return new Date(`${value}T12:00:00`);
+}
+
+function getAvailabilityMonthRange(date: Date) {
+  const start = new Date(date.getFullYear(), date.getMonth(), 1);
+  const end = new Date(date.getFullYear(), date.getMonth() + 1, 0);
+  return { startDate: formatLocalDate(start), endDate: formatLocalDate(end) };
+}
 
 const reservationSchema = z.object({
   nom: z.string().trim().min(2, "Ajoutez un nom complet.").max(80, "Le nom est trop long."),
@@ -237,7 +268,13 @@ const reservationSchema = z.object({
       const parsed = new Date(`${value}T00:00:00.000Z`);
       return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
     }, "Choisissez une date valide."),
-  heure: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure valide."),
+  heure: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Choisissez une heure valide.")
+    .refine(
+      (value) => value >= "09:00" && value <= "22:00",
+      "Choisissez une heure entre 09:00 et 22:00.",
+    ),
   formule: z
     .string()
     .trim()
@@ -263,12 +300,32 @@ function createWhatsappHref(formule: string, details?: typeof initialReservation
 
 function Index() {
   const { photos: publishedPhotos, customHero, heroVersion } = Route.useLoaderData();
+  const queryClient = useQueryClient();
   const heroUrl = customHero
     ? `/api/public/media?kind=hero${heroVersion ? `&v=${heroVersion}` : ""}`
     : heroMody;
   const [reservation, setReservation] = useState(initialReservation);
+  const [availabilityMonth, setAvailabilityMonth] = useState(() => new Date());
+  const [timePickerOpen, setTimePickerOpen] = useState(false);
+  const [pickerHour, setPickerHour] = useState("09");
+  const [pickerMinute, setPickerMinute] = useState("00");
   const [feedback, setFeedback] = useState("");
   const [feedbackType, setFeedbackType] = useState<"success" | "error">("success");
+  const availabilityRange = getAvailabilityMonthRange(availabilityMonth);
+  const availabilityQuery = useQuery({
+    queryKey: ["public-booking-dates", availabilityRange.startDate, availabilityRange.endDate],
+    queryFn: () => getPublicBookingDates({ data: availabilityRange }),
+  });
+  const publicBookingDates = availabilityQuery.data ?? [];
+  const bookedDates = publicBookingDates
+    .filter((bookingDate) => !bookingDate.fully_booked)
+    .map((bookingDate) => parseLocalDate(bookingDate.event_date));
+  const fullyBookedDates = publicBookingDates
+    .filter((bookingDate) => bookingDate.fully_booked)
+    .map((bookingDate) => parseLocalDate(bookingDate.event_date));
+  const selectedBookingDate = publicBookingDates.find(
+    (bookingDate) => bookingDate.event_date === reservation.date,
+  );
 
   const whatsappHref = useMemo(
     () => createWhatsappHref(reservation.formule, reservation),
@@ -288,6 +345,12 @@ function Index() {
     if (!result.success) {
       setFeedbackType("error");
       setFeedback(result.error.issues[0]?.message ?? "Vérifiez les informations de réservation.");
+      return;
+    }
+
+    if (selectedBookingDate?.booked_times.includes(result.data.heure)) {
+      setFeedbackType("error");
+      setFeedback("Cette heure est déjà réservée. Choisissez une autre heure pour cette date.");
       return;
     }
 
@@ -312,6 +375,7 @@ function Index() {
       setFeedback(
         "Demande envoyée à Mody ! Il vous recontacte vite. Vous pouvez aussi l'envoyer sur WhatsApp Pro.",
       );
+      await queryClient.invalidateQueries({ queryKey: ["public-booking-dates"] });
     } catch {
       setFeedbackType("error");
       setFeedback(
@@ -695,30 +759,171 @@ function Index() {
               </label>
 
               <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2">
-                <label className="grid gap-2 text-sm font-bold">
-                  Date souhaitée
-                  <input
-                    type="date"
-                    required
-                    value={reservation.date}
-                    onChange={(event) =>
-                      setReservation((current) => ({ ...current, date: event.target.value }))
+                <div role="group" aria-labelledby="reservation-date-label" aria-required="true">
+                  <p id="reservation-date-label" className="mb-2 text-sm font-bold">
+                    Date souhaitée
+                  </p>
+                  <AvailabilityCalendar
+                    mode="single"
+                    month={availabilityMonth}
+                    onMonthChange={setAvailabilityMonth}
+                    selected={reservation.date ? parseLocalDate(reservation.date) : undefined}
+                    showOutsideDays={false}
+                    onSelect={(date) =>
+                      setReservation((current) => ({
+                        ...current,
+                        date: date ? formatLocalDate(date) : "",
+                        heure: date ? current.heure : "",
+                      }))
                     }
-                    className="h-12 min-w-0 w-full rounded-xl border-2 border-foreground bg-background px-4 text-base font-medium outline-none focus:ring-2 focus:ring-primary"
+                    disabled={[
+                      {
+                        before: new Date(
+                          new Date().getFullYear(),
+                          new Date().getMonth(),
+                          new Date().getDate(),
+                        ),
+                      },
+                      ...fullyBookedDates,
+                    ]}
+                    modifiers={{ booked: bookedDates, fullyBooked: fullyBookedDates }}
+                    modifiersClassNames={{
+                      booked:
+                        "bg-primary/15 font-bold text-primary underline decoration-2 underline-offset-4",
+                      fullyBooked: "line-through opacity-50",
+                    }}
+                    className="w-full rounded-xl border-2 border-foreground"
                   />
-                </label>
-                <label className="grid gap-2 text-sm font-bold">
-                  Heure souhaitée
-                  <input
-                    type="time"
-                    required
-                    value={reservation.heure}
-                    onChange={(event) =>
-                      setReservation((current) => ({ ...current, heure: event.target.value }))
-                    }
-                    className="h-12 min-w-0 w-full rounded-xl border-2 border-foreground bg-background px-4 text-base font-medium outline-none focus:ring-2 focus:ring-primary"
-                  />
-                </label>
+                  <div
+                    className="mt-2 space-y-1 text-xs font-medium text-muted-foreground"
+                    aria-live="polite"
+                  >
+                    {availabilityQuery.isLoading ? (
+                      <p role="status">Chargement des disponibilités…</p>
+                    ) : availabilityQuery.isError ? (
+                      <p role="alert">
+                        Impossible de charger le calendrier. La disponibilité sera vérifiée à
+                        l’envoi.
+                      </p>
+                    ) : (
+                      <>
+                        {selectedBookingDate?.booked_times.length ? (
+                          <p>
+                            Heures déjà réservées ce jour :{" "}
+                            {selectedBookingDate.booked_times.join(", ")}. Choisissez une autre
+                            heure.
+                          </p>
+                        ) : null}
+                        <p>
+                          Les dates soulignées ont déjà une réservation; une autre heure reste
+                          possible.
+                        </p>
+                        <p>
+                          Les dates barrées n’ont plus de créneau disponible. Horaires :
+                          09:00–22:00.
+                        </p>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <div className="grid content-start gap-2 text-sm font-bold">
+                  <label htmlFor="reservation-time">Heure souhaitée (24 h)</label>
+                  <Popover
+                    open={timePickerOpen}
+                    onOpenChange={(open) => {
+                      if (open) {
+                        const currentTime = reservation.heure.match(/^([01]\d|2[0-3]):([0-5]\d)$/);
+                        setPickerHour(currentTime?.[1] ?? "09");
+                        setPickerMinute(currentTime?.[2] ?? "00");
+                      }
+                      setTimePickerOpen(open);
+                    }}
+                  >
+                    <div className="relative">
+                      <input
+                        id="reservation-time"
+                        type="text"
+                        maxLength={5}
+                        pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                        title="Saisissez une heure au format 24 h, par exemple 15:30."
+                        placeholder="HH:MM"
+                        required
+                        value={reservation.heure}
+                        onChange={(event) =>
+                          setReservation((current) => ({ ...current, heure: event.target.value }))
+                        }
+                        className="h-12 min-w-0 w-full rounded-xl border-2 border-foreground bg-background px-4 pr-12 text-base font-medium outline-none focus:ring-2 focus:ring-primary"
+                      />
+                      <PopoverTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label="Ouvrir le choix de l’heure"
+                          aria-haspopup="dialog"
+                          aria-expanded={timePickerOpen}
+                          className="absolute right-2 top-1/2 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                          <Clock className="size-5" aria-hidden="true" />
+                        </button>
+                      </PopoverTrigger>
+                    </div>
+                    <PopoverContent align="end" className="w-72">
+                      <p className="font-bold">Choisir une heure (24 h)</p>
+                      <div className="mt-3 grid grid-cols-2 gap-3">
+                        <div className="grid gap-1">
+                          <span className="text-xs font-medium text-muted-foreground">Heure</span>
+                          <Select value={pickerHour} onValueChange={setPickerHour}>
+                            <SelectTrigger aria-label="Heure">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {bookingHours.map((hour) => (
+                                <SelectItem key={hour} value={hour}>
+                                  {hour}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="grid gap-1">
+                          <span className="text-xs font-medium text-muted-foreground">Minutes</span>
+                          <Select value={pickerMinute} onValueChange={setPickerMinute}>
+                            <SelectTrigger aria-label="Minutes">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {bookingMinutes.map((minute) => (
+                                <SelectItem
+                                  key={minute}
+                                  value={minute}
+                                  disabled={
+                                    selectedBookingDate?.booked_times.includes(
+                                      `${pickerHour}:${minute}`,
+                                    ) ?? false
+                                  }
+                                >
+                                  {minute}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        className="mt-4 w-full"
+                        onClick={() => {
+                          setReservation((current) => ({
+                            ...current,
+                            heure: `${pickerHour}:${pickerMinute}`,
+                          }));
+                          setTimePickerOpen(false);
+                        }}
+                      >
+                        Choisir cette heure
+                      </Button>
+                    </PopoverContent>
+                  </Popover>
+                </div>
               </div>
 
               <label className="mt-4 grid gap-2 text-sm font-bold">

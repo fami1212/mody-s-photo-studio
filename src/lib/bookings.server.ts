@@ -12,6 +12,10 @@ export const bookingInputSchema = z.object({
     .string()
     .trim()
     .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "L'heure doit être au format HH:MM.")
+    .refine(
+      (value) => value >= "09:00" && value <= "22:00",
+      "L'heure doit être comprise entre 09:00 et 22:00.",
+    )
     .optional()
     .nullable(),
   location: z.string().trim().max(120).optional().nullable(),
@@ -24,6 +28,16 @@ async function publicClient() {
   const config = getSupabasePublicConfig();
   if (!config) throw new Error("Configuration Supabase publique indisponible.");
   return publicMediaClient(config.url, config.key);
+}
+
+export async function listPublicBookingDates(startDate: string, endDate: string) {
+  const db = await publicClient();
+  const { data, error } = await db.rpc("get_public_booking_dates", {
+    p_start_date: startDate,
+    p_end_date: endDate,
+  });
+  if (error) throw new Error("Impossible de charger les dates de réservation.");
+  return data;
 }
 
 function bookingRow(input: BookingInput, source: "form" | "assistant") {
