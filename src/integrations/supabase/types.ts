@@ -39,6 +39,25 @@ export type Database = {
         }
         Relationships: []
       }
+      booking_unavailable_dates: {
+        Row: {
+          created_at: string
+          event_date: string
+          note: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event_date: string
+          note?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_date?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
       bookings: {
         Row: {
           admin_notes: string | null
