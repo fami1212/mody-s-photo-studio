@@ -1,7 +1,7 @@
 - [ ] Enforce administrator-role access on the private admin route and protected admin actions.
 - [ ] Add manual calendar closures/unavailable dates and ensure booking availability respects them.
 - [ ] Upgrade visitor and admin assistants to use Lovable AI and make visitor availability answers consult the calendar.
-- [ ] Add an admin notification for new reservations, with an in-app unread state.
+- [ ] Add admin reservation notifications: unread badge, browser alert, and push notification.
 - [ ] Create and verify a sitemap covering public routes and published shootings.
 - [ ] Fix the production failure on the public shootings page and show a usable fallback if data cannot load.
 - [ ] Improve photo browsing and uploads in the admin area.
