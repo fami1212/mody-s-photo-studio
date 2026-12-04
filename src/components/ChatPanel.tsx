@@ -3,13 +3,19 @@ import { DefaultChatTransport } from "ai";
 import { MessageCircle, RotateCw, Send, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { supabase } from "@/integrations/supabase/client";
 
 type Props = {
   mode: "booking" | "admin";
   title: string;
   greeting: string;
+};
+
+type AssistantProfile = {
+  title: string;
+  greeting: string;
+  suggestions: string[];
 };
 
 const adminToolLabels: Record<string, string> = {
@@ -24,7 +30,12 @@ export function ChatPanel({ mode, title, greeting }: Props) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [bookingHistory, setBookingHistory] = useState<string[]>([]);
-  const [handoff, setHandoff] = useState(false);
+  const [profile, setProfile] = useState<AssistantProfile>({
+    title,
+    greeting,
+    suggestions: [],
+  });
+  const [profileError, setProfileError] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
   const transport = useMemo(() => {
     const options = {
@@ -38,9 +49,7 @@ export function ChatPanel({ mode, title, greeting }: Props) {
     if (mode === "booking") {
       return new DefaultChatTransport({
         ...options,
-        prepareSendMessagesRequest: ({ messages }) => ({
-          body: { message: messages[messages.length - 1] },
-        }),
+        prepareSendMessagesRequest: ({ messages }) => ({ body: { messages: messages.slice(-12) } }),
       });
     }
     return new DefaultChatTransport(options);
@@ -57,6 +66,37 @@ export function ChatPanel({ mode, title, greeting }: Props) {
   );
 
   useEffect(() => {
+    if (mode === "admin") return;
+    let active = true;
+    void supabase
+      .from("assistant_profiles")
+      .select("title,greeting,suggestions")
+      .eq("id", mode)
+      .single()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data) {
+          console.error("[chat] Assistant profile lookup failed", error);
+          setProfileError("Impossible de charger la configuration de l’assistant.");
+          return;
+        }
+        setProfile({
+          title: data.title,
+          greeting: data.greeting,
+          suggestions: Array.isArray(data.suggestions)
+            ? data.suggestions.filter(
+                (suggestion): suggestion is string => typeof suggestion === "string",
+              )
+            : [],
+        });
+        setProfileError("");
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode]);
+
+  useEffect(() => {
     if (!open || !messagesRef.current) return;
     messagesRef.current.scrollTo({ top: messagesRef.current.scrollHeight, behavior: "auto" });
   }, [messages, open, status]);
@@ -66,13 +106,8 @@ export function ChatPanel({ mode, title, greeting }: Props) {
     if (!text || busy) return;
 
     if (mode === "booking") {
-      const history = [...bookingHistory, text];
+      const history = [...bookingHistory, text].slice(-10);
       setBookingHistory(history);
-      if (history.length >= 2) {
-        setHandoff(true);
-        setInput("");
-        return;
-      }
     }
     sendMessage({ text });
     setInput("");
@@ -88,7 +123,7 @@ export function ChatPanel({ mode, title, greeting }: Props) {
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
-        aria-label={open ? "Fermer l'assistant" : title}
+        aria-label={open ? "Fermer l'assistant" : profile.title}
         aria-expanded={open}
         aria-controls="mody-chat-panel"
         className="chat-panel-launcher"
@@ -98,7 +133,7 @@ export function ChatPanel({ mode, title, greeting }: Props) {
         ) : (
           <MessageCircle className="size-5" aria-hidden="true" />
         )}
-        <span className="hidden sm:inline">{open ? "Fermer" : title}</span>
+        <span className="hidden sm:inline">{open ? "Fermer" : profile.title}</span>
       </button>
 
       {open && (
@@ -114,7 +149,7 @@ export function ChatPanel({ mode, title, greeting }: Props) {
             </span>
             <div className="min-w-0 flex-1">
               <h2 id="mody-chat-title" className="truncate font-display text-lg uppercase">
-                {title}
+                {profile.title}
               </h2>
               <p className="chat-panel-subtitle">
                 {mode === "booking" ? "Tarifs & contact" : "Espace d’assistance"}
@@ -139,34 +174,26 @@ export function ChatPanel({ mode, title, greeting }: Props) {
             aria-busy={busy}
           >
             <div className="chat-panel-message chat-panel-message-assistant">
-              <p className="chat-panel-bubble">{greeting}</p>
+              <p className="chat-panel-bubble">{profile.greeting}</p>
             </div>
-            {mode === "booking" && messages.length === 0 && !error && (
+            {profileError && (
+              <p className="chat-panel-error" role="alert">
+                {profileError}
+              </p>
+            )}
+            {profile.suggestions.length > 0 && messages.length === 0 && !error && (
               <div className="chat-panel-suggestions" aria-label="Questions suggérées">
                 <p>Pour commencer</p>
-                <button
-                  type="button"
-                  onClick={() =>
-                    sendChatMessage("Quels sont les tarifs pour une séance en studio ?")
-                  }
-                  disabled={busy}
-                >
-                  Tarifs studio
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendChatMessage("Quelles sont les formules pour un mariage ?")}
-                  disabled={busy}
-                >
-                  Mariage & baptême
-                </button>
-                <button
-                  type="button"
-                  onClick={() => sendChatMessage("Comment réserver une séance photo ?")}
-                  disabled={busy}
-                >
-                  Réserver une séance
-                </button>
+                {profile.suggestions.map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => sendChatMessage(suggestion)}
+                    disabled={busy}
+                  >
+                    {suggestion}
+                  </button>
+                ))}
               </div>
             )}
             {messages.map((message) => (
@@ -216,25 +243,22 @@ export function ChatPanel({ mode, title, greeting }: Props) {
                 Préparation de la réponse…
               </p>
             )}
-            {mode === "booking" && (handoff || error) ? (
+            {mode === "booking" && error ? (
               <div className="chat-panel-support">
                 <p>
-                  {handoff
-                    ? "Pour poursuivre votre demande, Mody vous répond directement sur WhatsApp."
-                    : "L’assistant est momentanément indisponible. Vous pouvez réessayer ou continuer directement avec Mody."}
+                  L’assistant est momentanément indisponible. Vous pouvez réessayer ou continuer
+                  directement avec Mody.
                 </p>
-                {error && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={busy}
-                    onClick={() => void regenerate()}
-                  >
-                    <RotateCw aria-hidden="true" />
-                    Réessayer
-                  </Button>
-                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={busy}
+                  onClick={() => void regenerate()}
+                >
+                  <RotateCw aria-hidden="true" />
+                  Réessayer
+                </Button>
                 <a
                   href={whatsappHref}
                   target="_blank"

@@ -2,7 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 
+import { generateAssistantAnswer, getCasablancaToday } from "@/lib/ai/assistant.server";
 import type { Database } from "@/integrations/supabase/types";
+import { MODY_FACTS } from "@/lib/mody-info";
 import { getSupabasePublicConfig } from "@/lib/public-media.server";
 import { BOOKING_STATUSES, MODY_PRICES, STATUS_LABELS, type BookingStatus } from "@/lib/mody-info";
 
@@ -73,6 +75,102 @@ function userClient(token: string): AdminClient | null {
   });
 }
 
+type PrivateBookingFields = { name: string; phone: string };
+
+async function getAdminAiContext(db: AdminClient) {
+  const today = getCasablancaToday();
+  const endDate = new Date(Date.parse(`${today}T00:00:00.000Z`) + 61 * 24 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 10);
+  const [total, ...statusCounts] = await Promise.all([
+    db.from("bookings").select("id", { count: "exact", head: true }),
+    ...BOOKING_STATUSES.map((status) =>
+      db.from("bookings").select("id", { count: "exact", head: true }).eq("status", status),
+    ),
+  ]);
+  const [folders, publishedPosts, upcomingBookings, privateBookings] = await Promise.all([
+    db.from("folders").select("id", { count: "exact", head: true }),
+    db.from("posts").select("id", { count: "exact", head: true }).eq("status", "published"),
+    db
+      .from("bookings")
+      .select("event_date", { count: "exact" })
+      .gte("event_date", today)
+      .lte("event_date", endDate)
+      .in("status", ["new", "confirmed"])
+      .limit(1000),
+    db.from("bookings").select("name,phone", { count: "exact" }).limit(1000),
+  ]);
+  const errors = [
+    total.error,
+    ...statusCounts.map((result) => result.error),
+    folders.error,
+    publishedPosts.error,
+    upcomingBookings.error,
+    privateBookings.error,
+  ].filter(Boolean);
+  if (errors.length) {
+    console.error("[admin-chat] Live data lookup failed", errors);
+    return new Response("Impossible de charger les données admin.", { status: 503 });
+  }
+  if ((privateBookings.count ?? 0) > (privateBookings.data?.length ?? 0)) {
+    return new Response(
+      "Pour protéger les données clients, l’assistant IA ne peut pas traiter ce volume de réservations.",
+      { status: 503 },
+    );
+  }
+
+  const upcomingByDate = new Map<string, number>();
+  for (const booking of upcomingBookings.data ?? []) {
+    if (!booking.event_date) continue;
+    upcomingByDate.set(booking.event_date, (upcomingByDate.get(booking.event_date) ?? 0) + 1);
+  }
+  const bookingCounts = Object.fromEntries(
+    BOOKING_STATUSES.map((status, index) => [status, statusCounts[index]?.count ?? 0]),
+  );
+  const snapshot = {
+    retrievedAt: new Date().toISOString(),
+    totalBookings: total.count ?? 0,
+    bookingsByStatus: bookingCounts,
+    upcomingActiveBookingsByDate: [...upcomingByDate.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([date, count]) => ({ date, count })),
+    upcomingScheduleComplete: (upcomingBookings.count ?? 0) <= (upcomingBookings.data?.length ?? 0),
+    folderCount: folders.count ?? 0,
+    publishedShootingCount: publishedPosts.count ?? 0,
+  };
+  return {
+    snapshot: JSON.stringify(snapshot),
+    privateBookings: (privateBookings.data ?? []) as PrivateBookingFields[],
+  };
+}
+
+function escapeRegExp(value: string) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function redactPrivateData(text: string, bookings: PrivateBookingFields[]) {
+  let redacted = text.replace(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/giu, "[email masqué]");
+  for (const booking of bookings) {
+    const name = booking.name.trim();
+    if (name.length >= 2) {
+      redacted = redacted.replace(new RegExp(escapeRegExp(name), "giu"), "[nom client masqué]");
+    }
+
+    const phoneDigits = booking.phone.replace(/\D/g, "");
+    const phoneVariants = phoneDigits.startsWith("212")
+      ? [phoneDigits, `0${phoneDigits.slice(3)}`]
+      : phoneDigits.startsWith("0")
+        ? [phoneDigits, `212${phoneDigits.slice(1)}`]
+        : [phoneDigits];
+    for (const phoneVariant of phoneVariants) {
+      if (phoneVariant.length < 8) continue;
+      const phonePattern = phoneVariant.split("").join("[\\s().-]*");
+      redacted = redacted.replace(new RegExp(`\\+?${phonePattern}`, "g"), "[téléphone masqué]");
+    }
+  }
+  return redacted;
+}
+
 function chatResponse(text: string) {
   const stream = createUIMessageStream({
     execute: ({ writer }) => {
@@ -87,19 +185,6 @@ function chatResponse(text: string) {
     },
   });
   return createUIMessageStreamResponse({ stream });
-}
-
-function helpText() {
-  return [
-    "Je fonctionne sans IA externe ni crédits. Je peux exécuter des commandes simples et préparer des textes modèles :",
-    "• « Résume les réservations »",
-    "• « Liste les réservations nouvelles »",
-    "• « Liste mes dossiers et les liens actifs »",
-    "• « Change le statut de [nom complet] en confirmée »",
-    "• « Rédige une publication mariage »",
-    "• « Prépare une réponse WhatsApp pour [nom du client] »",
-    "Pour un changement de statut, je fournis une commande de confirmation à recopier avant toute modification.",
-  ].join("\n");
 }
 
 function buildPublicationDraft(question: string) {
@@ -185,7 +270,7 @@ async function respondToAdmin(
   question: string,
   messages: unknown[],
   origin: string,
-) {
+): Promise<string | Response | null> {
   const normalized = normalize(question);
   const confirmation = /^confirmer\s+([0-9a-f-]{36})\s+(new|confirmed|done|cancelled)$/i.exec(
     question.trim(),
@@ -360,8 +445,7 @@ async function respondToAdmin(
     return buildWhatsAppDraft(question, matches[0]);
   }
 
-  if (/bonjour|salut|salam|aide|commande/.test(normalized)) return helpText();
-  return helpText();
+  return null;
 }
 
 export const Route = createFileRoute("/api/admin-chat")({
@@ -412,8 +496,58 @@ export const Route = createFileRoute("/api/admin-chat")({
           return new Response("Message invalide.", { status: 400 });
         }
 
-        const result = await respondToAdmin(db, question, messages, new URL(request.url).origin);
-        return result instanceof Response ? result : chatResponse(result);
+        const directResult = await respondToAdmin(
+          db,
+          question,
+          messages,
+          new URL(request.url).origin,
+        );
+        if (directResult instanceof Response) return directResult;
+        if (directResult) return chatResponse(directResult);
+
+        const adminData = await getAdminAiContext(db);
+        if (adminData instanceof Response) return adminData;
+        const prompt = messages
+          .slice(-12)
+          .flatMap((message) => {
+            if (
+              !isRecord(message) ||
+              (message["role"] !== "user" && message["role"] !== "assistant")
+            ) {
+              return [];
+            }
+            const text = redactPrivateData(getMessageText(message), adminData.privateBookings);
+            return text ? [`${message["role"] === "user" ? "Admin" : "Assistant"} : ${text}`] : [];
+          })
+          .join("\n");
+        const system = [
+          "Tu es l’assistant IA privé de Mody Photography. Réponds en français, de manière naturelle et concise.",
+          "Tu aides à comprendre les données de l’espace admin, mais n’effectues aucune modification. Les changements de statut, recherches nominatives, listes de clients et brouillons WhatsApp sont gérés séparément par l’application.",
+          "Le contexte contient uniquement des nombres agrégés et des dates, sans noms ni téléphones. N’invente pas de détails client et ne prétends pas avoir consulté une ligne individuelle. Si une question exige des détails nominatifs, invite Mody à consulter l’onglet Réservations.",
+          "Utilise uniquement les faits métier et l’instantané Supabase ci-dessous pour les réponses factuelles. Si les données ne suffisent pas, dis-le clairement.",
+          `Informations métier :\n${MODY_FACTS}`,
+          `Instantané Supabase (mis à jour à chaque question) :\n${adminData.snapshot}`,
+        ].join("\n\n");
+        try {
+          const answer = await generateAssistantAnswer(request, system, prompt, {
+            scope: "admin",
+            accessToken: token,
+          });
+          return chatResponse(answer);
+        } catch (error) {
+          const statusCode =
+            typeof error === "object" &&
+            error !== null &&
+            "statusCode" in error &&
+            typeof error.statusCode === "number"
+              ? error.statusCode
+              : undefined;
+          console.error("[admin-chat] AI generation failed", {
+            errorName: error instanceof Error ? error.name : "UnknownError",
+            statusCode,
+          });
+          return new Response("L’assistant IA est momentanément indisponible.", { status: 503 });
+        }
       },
     },
   },

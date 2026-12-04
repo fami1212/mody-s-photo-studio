@@ -32,22 +32,12 @@ Configurez les variables suivantes dans les paramètres Vercel, pour chaque envi
 - `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` pour le client navigateur.
 - `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` pour les fonctions serveur.
 - `SUPABASE_SERVICE_ROLE_KEY` côté serveur uniquement, pour les opérations privées. Ne préfixez jamais cette clé avec `VITE_`.
+- Les assistants IA appellent la fonction Supabase `ai-chat`. Sur Lovable Cloud, demandez au chat du projet de déployer cette fonction depuis `supabase/functions/ai-chat/index.ts`; le déploiement CLI peut être refusé pour manque de droits sur le projet géré. La clé `LOVABLE_API_KEY` est gérée par Lovable et reste dans l’environnement de la fonction, sans être copiée dans Vercel ou `.env`.
 
-L’assistant admin ne dépend d’aucun fournisseur IA ni de crédits. Il répond à des commandes prédéfinies : résumé des réservations, liste des demandes, dossiers et liens actifs, changement de statut après confirmation, et modèles de publications ou de réponses WhatsApp. Les textes sont des modèles à personnaliser, pas de la rédaction IA libre. L’application et Supabase doivent toutefois rester disponibles.
+Les assistants public et admin utilisent l’IA Lovable depuis cette fonction. L’assistant public consulte les shootings publiés et les créneaux réservés dans Supabase; l’assistant admin utilise des statistiques à jour sur les réservations, dossiers et shootings. Les recherches nominatives et actions sensibles restent traitées par le serveur; les noms et téléphones des clients ne sont pas transmis au modèle. La fonction vérifie elle-même le rôle administrateur pour les requêtes privées. Exécutez `supabase/migrations/20261204130000_assistant_profiles.sql` pour les messages d’accueil et suggestions de l’assistant public.
 
-Le chatbot public répond sans appel à un fournisseur IA et sans quota de messages. Il renseigne les tarifs officiels, les déplacements et les moyens de réservation; il ne consulte pas l’agenda et ne confirme pas de créneau. Les questions hors de cette FAQ sont orientées vers WhatsApp. Les réponses sont prédéfinies et ne constituent pas une conversation IA libre.
+## PWA et réservations
 
-## PWA et notifications admin
+Le site public et l’espace admin sont installables comme application depuis un navigateur compatible. Le service worker met en cache les ressources statiques et une page hors connexion; il ne met pas en cache les pages admin, les galeries privées ni les API. Le sitemap public est servi à `/sitemap.xml` et contient les shootings publiés.
 
-Le site public et l’espace admin sont installables comme application depuis un navigateur compatible. Le service worker met en cache les ressources statiques et une page hors connexion; il ne met pas en cache les pages admin, les galeries privées ni les API.
-
-Les notifications Web Push sont réservées aux administrateurs et signalent les nouvelles demandes reçues par le formulaire ou le chatbot. L’administrateur doit se connecter, choisir **Activer les alertes** et autoriser les notifications dans son navigateur. Sur iPhone/iPad, ajoutez d’abord l’application à l’écran d’accueil; les notifications Web Push nécessitent iOS/iPadOS 16.4 ou ultérieur.
-
-Pour activer les notifications :
-
-1. Exécutez la migration `supabase/migrations/20261127162600_admin_web_push_subscriptions.sql` sur le projet Supabase.
-2. Générez une paire VAPID avec `npx web-push generate-vapid-keys`.
-3. Configurez dans Vercel, côté serveur, `WEB_PUSH_PUBLIC_KEY`, `WEB_PUSH_PRIVATE_KEY` et `WEB_PUSH_SUBJECT` (par exemple `mailto:admin@votre-domaine.ma`). Ajoutez aussi `SUPABASE_SERVICE_ROLE_KEY` côté serveur si elle n’est pas déjà configurée.
-4. Configurez `VITE_WEB_PUSH_PUBLIC_KEY` avec la même valeur publique que `WEB_PUSH_PUBLIC_KEY`, puis redéployez.
-
-La clé privée VAPID et la clé Supabase service role ne doivent jamais être exposées dans le navigateur ou préfixées par `VITE_`. Les notifications affichent un message générique sans nom ni téléphone du client; toucher la notification ouvre les réservations admin.
+Le nombre de nouvelles réservations apparaît sous forme de badge dans la navigation admin et sur le tableau de bord. Le calendrier indique les jours ayant déjà des réservations, mais seul un créneau horaire déjà pris est refusé. Exécutez `supabase/migrations/20261204152100_slot_specific_booking_availability.sql` sur Supabase pour appliquer cette règle.

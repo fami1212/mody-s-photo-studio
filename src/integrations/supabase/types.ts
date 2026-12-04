@@ -8,6 +8,34 @@ export type Database = {
   };
   public: {
     Tables: {
+      assistant_profiles: {
+        Row: {
+          greeting: string;
+          help_text: string;
+          id: string;
+          suggestions: Json;
+          title: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          greeting: string;
+          help_text: string;
+          id: string;
+          suggestions?: Json;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          greeting?: string;
+          help_text?: string;
+          id?: string;
+          suggestions?: Json;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       admin_push_subscriptions: {
         Row: {
           auth: string;

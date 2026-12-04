@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as ApiAdminChatRouteImport } from './routes/api/admin-chat'
 import { Route as PartageTokenRouteImport } from './routes/partage.$token'
@@ -22,7 +23,6 @@ import { Route as AuthenticatedAdminAccueilRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminDossiersRouteImport } from './routes/_authenticated/admin.dossiers'
 import { Route as AuthenticatedAdminPublicationsRouteImport } from './routes/_authenticated/admin.publications'
 import { Route as AuthenticatedAdminReservationsRouteImport } from './routes/_authenticated/admin.reservations'
-import { Route as ApiAdminPushSubscriptionRouteImport } from './routes/api/admin/push-subscription'
 import { Route as ApiPublicMediaRouteImport } from './routes/api/public/media'
 import { Route as ApiPublicChatBookingRouteImport } from './routes/api/public/chat.booking'
 
@@ -38,6 +38,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
@@ -94,12 +99,6 @@ const AuthenticatedAdminReservationsRoute =
     path: '/reservations',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
-const ApiAdminPushSubscriptionRoute =
-  ApiAdminPushSubscriptionRouteImport.update({
-    id: '/api/admin/push-subscription',
-    path: '/api/admin/push-subscription',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicMediaRoute = ApiPublicMediaRouteImport.update({
   id: '/api/public/media',
   path: '/api/public/media',
@@ -114,6 +113,7 @@ const ApiPublicChatBookingRoute = ApiPublicChatBookingRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/admin-chat': typeof ApiAdminChatRoute
   '/partage/$token': typeof PartageTokenRoute
@@ -123,7 +123,6 @@ export interface FileRoutesByFullPath {
   '/admin/dossiers': typeof AuthenticatedAdminDossiersRoute
   '/admin/publications': typeof AuthenticatedAdminPublicationsRoute
   '/admin/reservations': typeof AuthenticatedAdminReservationsRoute
-  '/api/admin/push-subscription': typeof ApiAdminPushSubscriptionRoute
   '/api/public/media': typeof ApiPublicMediaRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/chat/booking': typeof ApiPublicChatBookingRoute
@@ -131,6 +130,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/api/admin-chat': typeof ApiAdminChatRoute
   '/partage/$token': typeof PartageTokenRoute
   '/shootings/$slug': typeof ShootingsSlugRoute
@@ -139,7 +139,6 @@ export interface FileRoutesByTo {
   '/admin/dossiers': typeof AuthenticatedAdminDossiersRoute
   '/admin/publications': typeof AuthenticatedAdminPublicationsRoute
   '/admin/reservations': typeof AuthenticatedAdminReservationsRoute
-  '/api/admin/push-subscription': typeof ApiAdminPushSubscriptionRoute
   '/api/public/media': typeof ApiPublicMediaRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/api/public/chat/booking': typeof ApiPublicChatBookingRoute
@@ -149,6 +148,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/api/admin-chat': typeof ApiAdminChatRoute
   '/partage/$token': typeof PartageTokenRoute
@@ -158,7 +158,6 @@ export interface FileRoutesById {
   '/_authenticated/admin/dossiers': typeof AuthenticatedAdminDossiersRoute
   '/_authenticated/admin/publications': typeof AuthenticatedAdminPublicationsRoute
   '/_authenticated/admin/reservations': typeof AuthenticatedAdminReservationsRoute
-  '/api/admin/push-subscription': typeof ApiAdminPushSubscriptionRoute
   '/api/public/media': typeof ApiPublicMediaRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/api/public/chat/booking': typeof ApiPublicChatBookingRoute
@@ -168,6 +167,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/sitemap.xml'
     | '/admin'
     | '/api/admin-chat'
     | '/partage/$token'
@@ -177,7 +177,6 @@ export interface FileRouteTypes {
     | '/admin/dossiers'
     | '/admin/publications'
     | '/admin/reservations'
-    | '/api/admin/push-subscription'
     | '/api/public/media'
     | '/admin/'
     | '/api/public/chat/booking'
@@ -185,6 +184,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/sitemap.xml'
     | '/api/admin-chat'
     | '/partage/$token'
     | '/shootings/$slug'
@@ -193,7 +193,6 @@ export interface FileRouteTypes {
     | '/admin/dossiers'
     | '/admin/publications'
     | '/admin/reservations'
-    | '/api/admin/push-subscription'
     | '/api/public/media'
     | '/admin'
     | '/api/public/chat/booking'
@@ -202,6 +201,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/api/admin-chat'
     | '/partage/$token'
@@ -211,7 +211,6 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/dossiers'
     | '/_authenticated/admin/publications'
     | '/_authenticated/admin/reservations'
-    | '/api/admin/push-subscription'
     | '/api/public/media'
     | '/_authenticated/admin/'
     | '/api/public/chat/booking'
@@ -221,11 +220,11 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   ApiAdminChatRoute: typeof ApiAdminChatRoute
   PartageTokenRoute: typeof PartageTokenRoute
   ShootingsSlugRoute: typeof ShootingsSlugRoute
   ShootingsIndexRoute: typeof ShootingsIndexRoute
-  ApiAdminPushSubscriptionRoute: typeof ApiAdminPushSubscriptionRoute
   ApiPublicMediaRoute: typeof ApiPublicMediaRoute
   ApiPublicChatBookingRoute: typeof ApiPublicChatBookingRoute
 }
@@ -251,6 +250,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -323,13 +329,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminReservationsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
-    '/api/admin/push-subscription': {
-      id: '/api/admin/push-subscription'
-      path: '/api/admin/push-subscription'
-      fullPath: '/api/admin/push-subscription'
-      preLoaderRoute: typeof ApiAdminPushSubscriptionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/media': {
       id: '/api/public/media'
       path: '/api/public/media'
@@ -381,11 +380,11 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiAdminChatRoute: ApiAdminChatRoute,
   PartageTokenRoute: PartageTokenRoute,
   ShootingsSlugRoute: ShootingsSlugRoute,
   ShootingsIndexRoute: ShootingsIndexRoute,
-  ApiAdminPushSubscriptionRoute: ApiAdminPushSubscriptionRoute,
   ApiPublicMediaRoute: ApiPublicMediaRoute,
   ApiPublicChatBookingRoute: ApiPublicChatBookingRoute,
 }

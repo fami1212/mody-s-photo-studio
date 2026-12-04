@@ -1,10 +1,10 @@
 import { createFileRoute, Link, Outlet, useNavigate } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarDays, FolderOpen, Home, ImagePlus, LayoutDashboard, LogOut } from "lucide-react";
 
 import modyLogo from "@/assets/mody-logo-transparent.png";
 import { Button } from "@/components/ui/button";
 import { ChatPanel } from "@/components/ChatPanel";
-import { AdminPushNotifications } from "@/components/AdminPushNotifications";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin")({
@@ -35,6 +35,18 @@ const adminNavigation = [
 
 function AdminLayout() {
   const navigate = useNavigate();
+  const { data: newBookingCount = 0 } = useQuery({
+    queryKey: ["bookings", "new-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("bookings")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "new");
+      if (error) throw error;
+      return count ?? 0;
+    },
+    refetchInterval: 30_000,
+  });
 
   async function signOut() {
     await supabase.auth.signOut();
@@ -68,11 +80,18 @@ function AdminLayout() {
               >
                 <Icon aria-hidden="true" className="size-4" />
                 <span>{label}</span>
+                {to === "/admin/reservations" && newBookingCount > 0 && (
+                  <span
+                    aria-label={`${newBookingCount} nouvelle${newBookingCount > 1 ? "s" : ""} réservation${newBookingCount > 1 ? "s" : ""}`}
+                    className="rounded-full bg-primary px-2 py-0.5 text-[0.65rem] font-bold text-primary-foreground"
+                  >
+                    {newBookingCount}
+                  </span>
+                )}
               </Link>
             ))}
           </nav>
           <div className="flex items-center justify-end gap-1">
-            <AdminPushNotifications />
             <Button
               variant="ghost"
               className="admin-touch-target gap-2 px-2 sm:px-3"
@@ -89,7 +108,7 @@ function AdminLayout() {
       <ChatPanel
         mode="admin"
         title="Assistant Mody"
-        greeting="Bonjour Mody ! Je fonctionne sans IA externe ni crédits. Je peux résumer vos réservations, lister les dossiers et liens actifs, préparer des textes modèles, et guider le changement d’un statut avec confirmation."
+        greeting="Bonjour Mody ! Je peux répondre à vos questions à partir des réservations et dossiers de l’espace admin. Les détails personnels restent protégés et ne sont pas transmis au modèle."
       />
     </div>
   );

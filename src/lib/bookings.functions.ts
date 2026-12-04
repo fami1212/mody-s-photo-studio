@@ -33,7 +33,8 @@ export const submitBooking = createServerFn({ method: "POST" })
     if (!inserted) {
       return {
         ok: false as const,
-        error: "Ce créneau est déjà réservé. Choisissez une autre date ou une autre heure.",
+        error:
+          "Cette date et cette heure sont déjà réservées. Choisissez un autre créneau ou une autre date.",
       };
     }
     return { ok: true as const };

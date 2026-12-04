@@ -13,7 +13,10 @@ export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
       { title: "Espace privé — Mody Photography" },
-      { name: "description", content: "Connexion à l'espace de gestion des photos et publications de Mody." },
+      {
+        name: "description",
+        content: "Connexion à l'espace de gestion des photos et publications de Mody.",
+      },
       { property: "og:title", content: "Espace privé — Mody Photography" },
       { property: "og:description", content: "Connexion à l'espace de gestion de Mody." },
       { property: "og:type", content: "website" },
@@ -25,7 +28,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 /** Grants the single admin seat to the first account created. */
-export async function claimAdminSeat(userId: string) {
+async function claimAdminSeat(userId: string) {
   await supabase.from("user_roles").insert({ user_id: userId, role: "admin" });
 }
 
@@ -37,8 +40,23 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/admin", replace: true });
+    void supabase.auth.getUser().then(async ({ data, error }) => {
+      if (error) {
+        toast.error(error.message);
+        return;
+      }
+      if (!data.user) return;
+      const { data: role, error: roleError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (roleError) {
+        toast.error("Impossible de vérifier les droits administrateur.");
+        return;
+      }
+      if (role) navigate({ to: "/admin", replace: true });
     });
   }, [navigate]);
 
@@ -63,6 +81,16 @@ function AuthPage() {
         if (error) throw error;
         if (data.user) await claimAdminSeat(data.user.id);
       }
+      const { data: userData, error: userError } = await supabase.auth.getUser();
+      if (userError || !userData.user) throw userError ?? new Error("Session introuvable.");
+      const { data: role, error: roleError } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userData.user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      if (roleError) throw roleError;
+      if (!role) throw new Error("Ce compte ne possède pas le rôle administrateur.");
       navigate({ to: "/admin", replace: true });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Connexion impossible");
@@ -112,7 +140,6 @@ function AuthPage() {
             {busy ? "Un instant…" : mode === "signin" ? "Se connecter" : "Créer le compte"}
           </Button>
         </form>
-
       </div>
     </main>
   );

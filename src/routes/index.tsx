@@ -350,7 +350,9 @@ function Index() {
 
     if (selectedBookingDate?.booked_times.includes(result.data.heure)) {
       setFeedbackType("error");
-      setFeedback("Cette heure est déjà réservée. Choisissez une autre heure pour cette date.");
+      setFeedback(
+        "Cette date et cette heure sont déjà réservées. Choisissez une autre heure ou une autre date.",
+      );
       return;
     }
 
@@ -896,9 +898,11 @@ function Index() {
                                   key={minute}
                                   value={minute}
                                   disabled={
-                                    selectedBookingDate?.booked_times.includes(
+                                    (pickerHour === "22" && minute !== "00") ||
+                                    (selectedBookingDate?.booked_times.includes(
                                       `${pickerHour}:${minute}`,
-                                    ) ?? false
+                                    ) ??
+                                      false)
                                   }
                                 >
                                   {minute}
