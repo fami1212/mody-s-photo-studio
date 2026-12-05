@@ -23,18 +23,20 @@ npm i
 npm run dev
 ```
 
-## Déploiement sur Vercel
+## Déploiement
 
-Le build Nitro utilise le preset Vercel et génère la sortie compatible Build Output API avec `npm run build`. Dans Vercel, choisissez le framework **Other**, utilisez `npm run build` comme commande de build, laissez le répertoire de sortie vide et n’ajoutez pas de réécriture générale vers `/`.
+Sur Lovable Cloud, les routes API TanStack Start exécutent le code serveur et l’IA directement. Le SDK serveur `@lovable.dev/ai-gateway` utilise la clé `LOVABLE_API_KEY` gérée par Lovable; aucune clé ni Edge Function Supabase ne doit être configurée manuellement.
+
+Pour héberger sur Vercel, le build Nitro utilise le preset Vercel et génère la sortie compatible Build Output API avec `npm run build`. Choisissez le framework **Other**, utilisez `npm run build` comme commande de build, laissez le répertoire de sortie vide et n’ajoutez pas de réécriture générale vers `/`.
 
 Configurez les variables suivantes dans les paramètres Vercel, pour chaque environnement utilisé :
 
 - `VITE_SUPABASE_URL` et `VITE_SUPABASE_PUBLISHABLE_KEY` pour le client navigateur.
 - `SUPABASE_URL` et `SUPABASE_PUBLISHABLE_KEY` pour les fonctions serveur.
 - `SUPABASE_SERVICE_ROLE_KEY` côté serveur uniquement, pour les opérations privées. Ne préfixez jamais cette clé avec `VITE_`.
-- Les assistants IA appellent la fonction Supabase `ai-chat`. Sur Lovable Cloud, demandez au chat du projet de déployer cette fonction depuis `supabase/functions/ai-chat/index.ts`; le déploiement CLI peut être refusé pour manque de droits sur le projet géré. La clé `LOVABLE_API_KEY` est gérée par Lovable et reste dans l’environnement de la fonction, sans être copiée dans Vercel ou `.env`.
+- Pour Vercel, le Gateway Lovable géré n’est pas disponible depuis l’hébergeur externe; configurez une clé API de fournisseur compatible et utilisez son intégration serveur.
 
-Les assistants public et admin utilisent l’IA Lovable depuis cette fonction. L’assistant public consulte les shootings publiés et les créneaux réservés dans Supabase; l’assistant admin utilise des statistiques à jour sur les réservations, dossiers et shootings. Les recherches nominatives et actions sensibles restent traitées par le serveur; les noms et téléphones des clients ne sont pas transmis au modèle. La fonction vérifie elle-même le rôle administrateur pour les requêtes privées. Exécutez `supabase/migrations/20261204130000_assistant_profiles.sql` pour les messages d’accueil et suggestions de l’assistant public.
+Les assistants public et admin utilisent l’IA depuis les routes serveur. L’assistant public consulte les shootings publiés et les créneaux réservés dans Supabase; l’assistant admin utilise des statistiques à jour sur les réservations, dossiers et shootings. Les recherches nominatives et actions sensibles restent traitées par le serveur; les noms et téléphones des clients ne sont pas transmis au modèle. Exécutez `supabase/migrations/20261204130000_assistant_profiles.sql` pour les messages d’accueil et suggestions de l’assistant public.
 
 ## PWA et réservations
 

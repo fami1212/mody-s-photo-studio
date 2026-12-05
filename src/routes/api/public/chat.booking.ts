@@ -1,7 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 
-import { generateAssistantAnswer, getCasablancaToday } from "@/lib/ai/assistant.server";
+import {
+  generateAssistantAnswer,
+  getAssistantErrorMetadata,
+  getCasablancaToday,
+} from "@/lib/ai/assistant.server";
 import { MODY_FACTS } from "@/lib/mody-info";
 import { getSupabasePublicConfig, publicMediaClient } from "@/lib/public-media.server";
 
@@ -130,9 +134,7 @@ export const Route = createFileRoute("/api/public/chat/booking")({
           .join("\n");
 
         try {
-          const answer = await generateAssistantAnswer(request, system, prompt, {
-            scope: "public",
-          });
+          const answer = await generateAssistantAnswer(request, system, prompt);
           const stream = createUIMessageStream({
             execute: ({ writer }) => {
               const textPartId = "ai-answer";
@@ -147,17 +149,7 @@ export const Route = createFileRoute("/api/public/chat/booking")({
           });
           return createUIMessageStreamResponse({ stream });
         } catch (error) {
-          const statusCode =
-            typeof error === "object" &&
-            error !== null &&
-            "statusCode" in error &&
-            typeof error.statusCode === "number"
-              ? error.statusCode
-              : undefined;
-          console.error("[public-chat] AI generation failed", {
-            errorName: error instanceof Error ? error.name : "UnknownError",
-            statusCode,
-          });
+          console.error("[public-chat] AI generation failed", getAssistantErrorMetadata(error));
           return new Response("L’assistant IA est momentanément indisponible.", { status: 503 });
         }
       },

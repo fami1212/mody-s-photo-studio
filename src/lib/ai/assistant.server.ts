@@ -1,4 +1,4 @@
-import { getSupabasePublicConfig } from "@/lib/public-media.server";
+import { GatewayError, generateResponse } from "@lovable.dev/ai-gateway";
 
 export function getCasablancaToday() {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -14,46 +14,37 @@ export function getCasablancaToday() {
   return `${year}-${month}-${day}`;
 }
 
-export class AssistantGatewayError extends Error {
-  constructor(readonly statusCode: number) {
-    super("Lovable AI Gateway request failed.");
-    this.name = "AssistantGatewayError";
-  }
-}
-
-export async function generateAssistantAnswer(
-  request: Request,
-  system: string,
-  prompt: string,
-  options: { scope: "public" | "admin"; accessToken?: string },
-) {
-  const config = getSupabasePublicConfig();
-  if (!config) throw new Error("Configuration Supabase serveur indisponible.");
-  if (options.scope === "admin" && !options.accessToken) {
-    throw new Error("Session admin requise pour l’assistant.");
-  }
-
-  const response = await fetch(`${config.url.replace(/\/+$/, "")}/functions/v1/ai-chat`, {
-    method: "POST",
-    headers: {
-      apikey: config.key,
-      Authorization: `Bearer ${options.accessToken ?? config.key}`,
-      "Content-Type": "application/json",
+export async function generateAssistantAnswer(request: Request, system: string, prompt: string) {
+  const result = await generateResponse(
+    {
+      model: "openai/gpt-6-astra",
+      instructions: system,
+      input: prompt,
+      max_output_tokens: 500,
+      reasoning: { effort: "low" },
     },
-    body: JSON.stringify({ scope: options.scope, system, prompt }),
-    signal: request.signal,
-  });
-
-  if (!response.ok) throw new AssistantGatewayError(response.status);
-
-  const result: unknown = await response.json().catch(() => null);
-  const answer =
-    typeof result === "object" &&
-    result !== null &&
-    "text" in result &&
-    typeof result.text === "string"
-      ? result.text.trim()
-      : "";
+    { signal: request.signal },
+  );
+  const answer = result.output
+    .flatMap((item) => {
+      if (item.type !== "message") return [];
+      return item.content.flatMap((part) =>
+        part.type === "output_text" ? [part.text] : part.type === "refusal" ? [part.refusal] : [],
+      );
+    })
+    .join("")
+    .trim();
   if (!answer) throw new Error("Le modèle n’a pas renvoyé de réponse.");
   return answer;
+}
+
+export function getAssistantErrorMetadata(error: unknown) {
+  if (error instanceof GatewayError) {
+    return {
+      errorName: error.name,
+      errorCode: error.code,
+      statusCode: error.httpStatus,
+    };
+  }
+  return { errorName: error instanceof Error ? error.name : "UnknownError" };
 }

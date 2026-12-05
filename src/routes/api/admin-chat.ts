@@ -2,7 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createUIMessageStream, createUIMessageStreamResponse } from "ai";
 
-import { generateAssistantAnswer, getCasablancaToday } from "@/lib/ai/assistant.server";
+import {
+  generateAssistantAnswer,
+  getAssistantErrorMetadata,
+  getCasablancaToday,
+} from "@/lib/ai/assistant.server";
 import type { Database } from "@/integrations/supabase/types";
 import { MODY_FACTS } from "@/lib/mody-info";
 import { getSupabasePublicConfig } from "@/lib/public-media.server";
@@ -529,23 +533,10 @@ export const Route = createFileRoute("/api/admin-chat")({
           `Instantané Supabase (mis à jour à chaque question) :\n${adminData.snapshot}`,
         ].join("\n\n");
         try {
-          const answer = await generateAssistantAnswer(request, system, prompt, {
-            scope: "admin",
-            accessToken: token,
-          });
+          const answer = await generateAssistantAnswer(request, system, prompt);
           return chatResponse(answer);
         } catch (error) {
-          const statusCode =
-            typeof error === "object" &&
-            error !== null &&
-            "statusCode" in error &&
-            typeof error.statusCode === "number"
-              ? error.statusCode
-              : undefined;
-          console.error("[admin-chat] AI generation failed", {
-            errorName: error instanceof Error ? error.name : "UnknownError",
-            statusCode,
-          });
+          console.error("[admin-chat] AI generation failed", getAssistantErrorMetadata(error));
           return new Response("L’assistant IA est momentanément indisponible.", { status: 503 });
         }
       },
