@@ -7,6 +7,7 @@ import {
   getAssistantErrorMetadata,
   getCasablancaToday,
 } from "@/lib/ai/assistant.server";
+import { proxyAiRequestToLovable, shouldUseLovableAiProxy } from "@/lib/ai/lovable-proxy.server";
 import type { Database } from "@/integrations/supabase/types";
 import { MODY_FACTS } from "@/lib/mody-info";
 import { getSupabasePublicConfig } from "@/lib/public-media.server";
@@ -456,6 +457,10 @@ export const Route = createFileRoute("/api/admin-chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (shouldUseLovableAiProxy(request)) {
+          return proxyAiRequestToLovable(request, "/api/admin-chat");
+        }
+
         const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
         if (!token || token.split(".").length !== 3) {
           return new Response("Session admin requise.", { status: 401 });

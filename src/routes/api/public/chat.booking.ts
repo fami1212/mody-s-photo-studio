@@ -6,6 +6,7 @@ import {
   getAssistantErrorMetadata,
   getCasablancaToday,
 } from "@/lib/ai/assistant.server";
+import { proxyAiRequestToLovable, shouldUseLovableAiProxy } from "@/lib/ai/lovable-proxy.server";
 import { MODY_FACTS } from "@/lib/mody-info";
 import { getSupabasePublicConfig, publicMediaClient } from "@/lib/public-media.server";
 
@@ -72,6 +73,10 @@ export const Route = createFileRoute("/api/public/chat/booking")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        if (shouldUseLovableAiProxy(request)) {
+          return proxyAiRequestToLovable(request, "/api/public/chat/booking");
+        }
+
         const body = await request.json().catch(() => null);
         const conversation = getConversation(body);
         if (!conversation) return new Response("Conversation invalide.", { status: 400 });
