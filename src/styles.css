@@ -226,7 +226,26 @@
   }
 }
 
+/* Shared public-page typography */
+.public-page-title {
+  font-size: clamp(2.75rem, 11vw, 6.5rem);
+  line-height: 0.9;
+  overflow-wrap: anywhere;
+}
+
+.public-shooting-card {
+  min-width: 0;
+}
+
 /* Homepage editorial opening */
+.home-booking-form {
+  border: 2px solid var(--foreground);
+  border-radius: 1.5rem;
+  background: var(--card);
+  padding: clamp(0.875rem, 3vw, 1.75rem);
+  box-shadow: 0.35rem 0.35rem 0 var(--foreground);
+}
+
 .home-hero {
   --hero-scrim: linear-gradient(90deg, oklch(0.15 0.01 75 / 94%) 0%, oklch(0.15 0.01 75 / 77%) 35%, oklch(0.15 0.01 75 / 8%) 78%);
   --hero-scrim-mobile: linear-gradient(0deg, oklch(0.15 0.01 75 / 96%) 0%, oklch(0.15 0.01 75 / 72%) 48%, oklch(0.15 0.01 75 / 20%) 100%);

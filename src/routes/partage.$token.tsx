@@ -68,8 +68,16 @@ function SharedFolderPage() {
       <header className="border-b-2 border-foreground px-4 py-4 sm:px-5">
         <div className="mx-auto flex max-w-[92rem] items-center justify-between gap-4">
           <Link to="/" className="rounded-full bg-foreground px-3 py-1.5"><img src={modyLogo} alt="Mody Photography" className="h-7 w-auto" /></Link>
-          <Button onClick={downloadAll} disabled={downloading || result.photos.length === 0} className="rounded-full">
-            {downloading ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Download aria-hidden="true" />}
+          <Button
+            onClick={downloadAll}
+            disabled={downloading || result.photos.length === 0}
+            className="min-h-11 rounded-full px-3 sm:px-4"
+          >
+            {downloading ? (
+              <Loader2 className="animate-spin" aria-hidden="true" />
+            ) : (
+              <Download aria-hidden="true" />
+            )}
             <span className="hidden sm:inline">Tout télécharger</span>
             <span className="sm:hidden">Télécharger</span>
           </Button>
@@ -80,7 +88,9 @@ function SharedFolderPage() {
         <section className="border-b-2 border-foreground bg-secondary px-4 py-10 sm:px-5 sm:py-14">
           <div className="mx-auto max-w-[92rem]">
             <p className="text-xs font-bold uppercase tracking-[0.2em]">Galerie privée{result.folder.label ? ` · ${result.folder.label}` : ""}</p>
-            <h1 className="mt-3 font-display text-5xl uppercase leading-none sm:text-7xl">{result.folder.name}</h1>
+            <h1 className="public-page-title mt-3 max-w-5xl font-display uppercase text-balance">
+              {result.folder.name}
+            </h1>
             {result.folder.description && <p className="mt-4 max-w-2xl text-muted-foreground">{result.folder.description}</p>}
             <p className="mt-5 text-sm font-bold">{result.photos.length} photo{result.photos.length > 1 ? "s" : ""}</p>
           </div>
@@ -93,9 +103,21 @@ function SharedFolderPage() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {result.photos.map((photo, index) => (
                 <figure key={photo.id} className="group relative overflow-hidden rounded-xl border-2 border-foreground bg-muted">
-                  <img src={photo.url} alt={`Photo ${index + 1} de ${result.folder.name}`} loading="lazy" className="aspect-square w-full object-cover" />
-                  <Button asChild size="icon" className="absolute bottom-2 right-2 rounded-full" aria-label={`Télécharger la photo ${index + 1}`}>
-                    <a href={photo.downloadUrl}><Download aria-hidden="true" /></a>
+                  <img
+                    src={photo.url}
+                    alt={`Photo ${index + 1} de ${result.folder.name}`}
+                    loading="lazy"
+                    className="aspect-[4/5] w-full object-contain"
+                  />
+                  <Button
+                    asChild
+                    size="icon"
+                    className="absolute bottom-2 right-2 size-11 rounded-full"
+                    aria-label={`Télécharger la photo ${index + 1}`}
+                  >
+                    <a href={photo.downloadUrl}>
+                      <Download aria-hidden="true" />
+                    </a>
                   </Button>
                 </figure>
               ))}

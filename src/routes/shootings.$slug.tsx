@@ -60,8 +60,12 @@ function ShootingPage() {
           <Link to="/" className="rounded-full bg-foreground px-3 py-1.5">
             <img src={modyLogo} alt="Mody Photography" className="h-7 w-auto" />
           </Link>
-          <Button asChild variant="outline" className="rounded-full">
-            <Link to="/shootings"><ArrowLeft aria-hidden="true" /> Tous les shootings</Link>
+          <Button asChild variant="outline" className="min-h-11 rounded-full px-3 sm:px-4">
+            <Link to="/shootings" aria-label="Voir tous les shootings">
+              <ArrowLeft aria-hidden="true" />
+              <span className="hidden sm:inline">Tous les shootings</span>
+              <span className="sm:hidden">Galerie</span>
+            </Link>
           </Button>
         </div>
       </header>
@@ -70,7 +74,9 @@ function ShootingPage() {
         <section className="border-b-2 border-foreground px-4 py-12 sm:px-5 sm:py-16">
           <div className="mx-auto max-w-[92rem]">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">{post.category ?? "Shooting"}</p>
-            <h1 className="mt-3 max-w-6xl font-display text-6xl uppercase leading-[0.86] sm:text-8xl lg:text-9xl">{post.title}</h1>
+            <h1 className="public-page-title mt-3 max-w-6xl font-display uppercase text-balance">
+              {post.title}
+            </h1>
             <div className="mt-7 grid gap-6 md:grid-cols-[1fr_2fr]">
               <div className="flex items-center gap-2 text-sm font-bold">
                 {date && <><CalendarDays className="size-4" aria-hidden="true" /> {date}</>}

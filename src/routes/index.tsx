@@ -709,10 +709,7 @@ function Index() {
               </div>
             </div>
 
-            <form
-              onSubmit={handleReservationSubmit}
-              className="min-w-0 border-t-2 border-foreground pt-6"
-            >
+            <form onSubmit={handleReservationSubmit} className="home-booking-form min-w-0">
               <div className="grid min-w-0 gap-4 md:grid-cols-2">
                 <label className="grid gap-2 text-sm font-bold">
                   Nom

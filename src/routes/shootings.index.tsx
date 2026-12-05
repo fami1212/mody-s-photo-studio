@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Camera } from "lucide-react";
+import { ArrowRight, Camera, House } from "lucide-react";
 
 import modyLogo from "@/assets/mody-logo-transparent.png";
 import { Button } from "@/components/ui/button";
@@ -30,8 +30,12 @@ function ShootingsPage() {
           <Link to="/" className="rounded-full bg-foreground px-3 py-1.5">
             <img src={modyLogo} alt="Mody Photography" className="h-7 w-auto" />
           </Link>
-          <Button asChild variant="outline" className="rounded-full">
-            <Link to="/">Retour à l'accueil</Link>
+          <Button asChild variant="outline" className="min-h-11 rounded-full px-3 sm:px-4">
+            <Link to="/" aria-label="Retour à l'accueil">
+              <House aria-hidden="true" />
+              <span className="hidden sm:inline">Retour à l'accueil</span>
+              <span className="sm:hidden">Accueil</span>
+            </Link>
           </Button>
         </div>
       </header>
@@ -40,7 +44,7 @@ function ShootingsPage() {
         <section className="border-b-2 border-foreground bg-primary px-4 py-12 text-primary-foreground sm:px-5 sm:py-16">
           <div className="mx-auto max-w-[92rem]">
             <p className="text-xs font-bold uppercase tracking-[0.2em]">Journal photo</p>
-            <h1 className="mt-3 max-w-5xl font-display text-6xl uppercase leading-[0.86] sm:text-8xl lg:text-9xl">
+            <h1 className="public-page-title mt-3 max-w-5xl font-display uppercase text-balance">
               Les shootings de Mody.
             </h1>
           </div>
@@ -56,7 +60,10 @@ function ShootingsPage() {
           ) : (
             <div className="grid gap-x-5 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
               {posts.map((post, index) => (
-                <article key={post.slug} className={index % 3 === 1 ? "lg:translate-y-8" : ""}>
+                <article
+                  key={post.slug}
+                  className={`public-shooting-card ${index % 3 === 1 ? "lg:translate-y-8" : ""}`}
+                >
                   <Link to="/shootings/$slug" params={{ slug: post.slug }} className="group block">
                     <div className="overflow-hidden rounded-2xl border-2 border-foreground bg-muted">
                       {post.cover ? (
