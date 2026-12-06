@@ -13,3 +13,4 @@
 - Resolve social-image URLs from the server request origin; use a CDN pointer for the default homepage image and stable public-media endpoints for admin-selected images, avoiding hardcoded deployment domains.
 - Store only resized marketing copies in site_appearance and shooting_seo; serve selected images through a public endpoint that allow-lists marketing paths while keeping the storage bucket private.
 - Generate share-sized images in the browser during admin photo selection or publication, because the server runtime cannot use native image processors.
+- On external hosts, keep AI chat behind the server-side relay to Lovable so the Gateway stays server-only; preserve bearer forwarding and admin authorization.
