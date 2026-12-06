@@ -11,11 +11,12 @@ import {
   Send,
   Sparkles,
   ArrowUpRight,
-  Menu,
-  X,
   MapPin,
+  House,
+  Images,
+  Tag,
 } from "lucide-react";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { z } from "zod";
 
 import heroMody from "@/assets/hero-mody.jpg";
@@ -394,17 +395,21 @@ function Index() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-background font-body text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
+    <div className="home-page min-h-screen overflow-x-hidden bg-background font-body text-foreground antialiased selection:bg-primary selection:text-primary-foreground">
       <Header />
       <ChatPanel
         mode="booking"
         title="Assistant Mody"
         greeting="Bonjour ! Je suis l’assistant de Mody Photography. Je peux vous renseigner sur les formules, les tarifs, les déplacements ou la réservation. Que souhaitez-vous savoir ?"
       />
+      <MobileBottomNav />
 
       <main>
         {/* Hero */}
-        <section className="home-hero relative isolate overflow-hidden bg-ink text-cream">
+        <section
+          id="accueil"
+          className="home-hero relative isolate overflow-hidden bg-ink text-cream"
+        >
           <img
             src={heroUrl}
             alt={
@@ -471,7 +476,7 @@ function Index() {
         </section>
 
         {/* Discipline marquee */}
-        <div className="border-y-2 border-foreground bg-foreground py-4">
+        <div className="home-disciplines border-y border-foreground/10 bg-foreground py-4">
           <div className="mx-auto flex max-w-[92rem] flex-wrap items-center justify-center gap-x-8 gap-y-1 px-5 text-sm font-bold uppercase tracking-normal text-cream/80">
             {disciplines.map((d, i) => (
               <span key={d.label} className="flex items-center gap-8">
@@ -483,7 +488,7 @@ function Index() {
         </div>
 
         {/* Gallery */}
-        <section id="galerie" className="scroll-mt-20 px-5 py-16 sm:py-20">
+        <section id="galerie" className="home-gallery-section scroll-mt-20 px-5 py-16 sm:py-20">
           <div className="mx-auto max-w-[92rem]">
             <div className="mb-10 grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
               <div>
@@ -514,7 +519,7 @@ function Index() {
                         width={768}
                         height={1024}
                         decoding="async"
-                        className="home-gallery-image aspect-[3/4] w-full object-contain transition-transform duration-500"
+                        className="home-gallery-image aspect-[3/4] w-full object-cover transition-transform duration-500"
                       />
                     </figure>
                   );
@@ -596,7 +601,7 @@ function Index() {
         {/* Tarifs */}
         <section
           id="tarifs"
-          className="scroll-mt-20 border-y-2 border-foreground bg-foreground px-5 py-16 text-cream sm:py-20"
+          className="home-pricing scroll-mt-20 border-y-2 border-foreground bg-foreground px-5 py-16 text-cream sm:py-20"
         >
           <div className="mx-auto max-w-[92rem]">
             <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
@@ -677,7 +682,7 @@ function Index() {
         </section>
 
         {/* Reservation */}
-        <section id="reservation" className="scroll-mt-24 px-5 py-16 sm:py-20">
+        <section id="reservation" className="home-reservation scroll-mt-24 px-5 py-16 sm:py-20">
           <div className="mx-auto grid min-w-0 max-w-[92rem] gap-8 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-start">
             <div className="min-w-0">
               <p className="mb-4 inline-flex items-center gap-2 rounded-full bg-foreground px-4 py-2 text-xs font-bold uppercase tracking-normal text-cream">
@@ -988,7 +993,7 @@ function Index() {
         {/* Contact CTA */}
         <section
           id="contact"
-          className="scroll-mt-20 border-y-2 border-foreground bg-mint px-5 py-12 sm:py-16"
+          className="home-contact scroll-mt-20 border-y-2 border-foreground bg-mint px-5 py-12 sm:py-16"
         >
           <div className="mx-auto max-w-[92rem]">
             <div className="grid items-center gap-8 md:grid-cols-2">
@@ -1035,7 +1040,7 @@ function Index() {
         </section>
       </main>
 
-      <footer className="border-t-2 border-foreground px-5 py-8">
+      <footer className="home-footer border-t-2 border-foreground px-5 py-8">
         <div className="mx-auto flex max-w-[92rem] flex-wrap items-center justify-between gap-4">
           <p className="text-sm font-medium text-muted-foreground">© 2026 Mody Photographie</p>
           <div className="flex items-center gap-4">
@@ -1055,10 +1060,8 @@ function Index() {
 }
 
 function Header() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-foreground/20 bg-background/95 backdrop-blur-md">
+    <header className="home-header sticky top-0 z-40 border-b border-foreground/10 bg-background/95 backdrop-blur-md">
       <div className="home-header-inner mx-auto grid max-w-[92rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3 sm:flex sm:justify-between sm:px-10 sm:py-4">
         <Link to="/" className="min-w-0" aria-label="Mody Photography, accueil">
           <span className="inline-block rounded-full bg-ink px-3 py-1.5">
@@ -1085,48 +1088,64 @@ function Header() {
             Contact
           </a>
         </nav>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="hidden shrink-0 items-center gap-2 lg:flex">
           <Button asChild className="h-10 rounded-full px-4 font-bold">
-            <a href="#reservation" onClick={closeMenu}>
+            <a href="#reservation">
               Réserver <ArrowUpRight aria-hidden="true" />
             </a>
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="lg:hidden"
-            aria-label={menuOpen ? "Fermer le menu" : "Ouvrir le menu"}
-            aria-expanded={menuOpen}
-            aria-controls="home-mobile-nav"
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            {menuOpen ? <X /> : <Menu />}
-          </Button>
         </div>
       </div>
-      {menuOpen && (
-        <nav
-          id="home-mobile-nav"
-          aria-label="Navigation mobile"
-          className="home-mobile-nav grid border-t border-foreground/15 px-4 pb-4 pt-2 text-sm font-medium sm:px-5 sm:text-base lg:hidden"
-        >
-          <a href="#galerie" onClick={closeMenu} className="py-3">
-            Portfolio
-          </a>
-          <Link to="/shootings" onClick={closeMenu} className="py-3">
-            Shootings
-          </Link>
-          <a href="#services" onClick={closeMenu} className="py-3">
-            Séances
-          </a>
-          <a href="#tarifs" onClick={closeMenu} className="py-3">
-            Tarifs
-          </a>
-          <a href="#contact" onClick={closeMenu} className="py-3">
-            Contact
-          </a>
-        </nav>
-      )}
     </header>
+  );
+}
+
+const mobileNavigation = [
+  { id: "accueil", label: "Accueil", icon: House },
+  { id: "galerie", label: "Galerie", icon: Images },
+  { id: "services", label: "Séances", icon: Camera },
+  { id: "tarifs", label: "Tarifs", icon: Tag },
+  { id: "reservation", label: "Réserver", icon: CalendarDays },
+] as const;
+
+function MobileBottomNav() {
+  const [activeSection, setActiveSection] = useState<string>("accueil");
+
+  useEffect(() => {
+    const sections = mobileNavigation
+      .map(({ id }) => document.getElementById(id))
+      .filter((section): section is HTMLElement => section !== null);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const activeEntry = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+        if (activeEntry) setActiveSection(activeEntry.target.id);
+      },
+      { rootMargin: "-20% 0px -65% 0px" },
+    );
+
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <nav className="home-mobile-dock" aria-label="Navigation rapide">
+      <div className="home-mobile-dock-inner">
+        {mobileNavigation.map(({ id, label, icon: Icon }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-current={activeSection === id ? "location" : undefined}
+            className={`home-mobile-dock-link${id === "reservation" ? " home-mobile-dock-booking" : ""}`}
+          >
+            <span className="home-mobile-dock-icon">
+              <Icon aria-hidden="true" />
+            </span>
+            <span>{label}</span>
+          </a>
+        ))}
+      </div>
+    </nav>
   );
 }
