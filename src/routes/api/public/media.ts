@@ -53,9 +53,9 @@ export const Route = createFileRoute("/api/public/media")({
         if (!pathMatch || (parsed.data.version && pathMatch[1] !== parsed.data.version)) {
           return new Response("Not found", { status: 404 });
         }
-        const { createSupabaseServerAdminClient } = await import("@/lib/public-media.server");
-        const adminClient = createSupabaseServerAdminClient();
-        const { data, error } = await adminClient.storage.from("photos").download(path);
+        
+        // Téléchargement avec le client public (sans clé secrète)
+        const { data, error } = await client.storage.from("photos").download(path);
 
         if (error || !data) {
           console.error("Failed to download marketing image:", error);

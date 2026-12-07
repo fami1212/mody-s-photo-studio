@@ -97,8 +97,10 @@ export const listRecentPublishedPhotos = createServerFn({ method: "GET" }).handl
       ? [{ id: cover.id, slug: post.slug, title: post.title, path: pick(cover, "thumb") }]
       : [];
   });
+
+  // Signature avec le client public
   const signed = await signPaths(
-    await getAdmin(),
+    client,
     selected.map((photo) => photo.path),
   );
   const photos: HomeShootingPhoto[] = selected.flatMap((photo) => {
@@ -139,10 +141,12 @@ export const listPublishedPosts = createServerFn({ method: "GET" }).handler(asyn
     : null;
   if (coversResult?.error) throw coversResult.error;
   const covers = coversResult?.data ?? [];
-  const signed = covers.length
-    ? await signPaths(await getAdmin(), covers.map((c) => pick(c, "display")))
-    : {};
 
+  // Signature avec le client public
+  const signed = await signPaths(
+    client,
+    covers.map((c) => pick(c, "display")),
+  );
   const coverUrl = new Map(covers.map((c) => [c.id, signed[pick(c, "display")]]));
 
   return {
@@ -182,10 +186,12 @@ export const getPublishedPost = createServerFn({ method: "GET" })
     if (linksError) throw linksError;
 
     const rows = (links ?? []).filter((l) => l.photos);
-    const signed = rows.length
-      ? await signPaths(await getAdmin(), rows.map((l) => pick(l.photos as any, "display")))
-      : {};
 
+    // Signature avec le client public
+    const signed = await signPaths(
+      client,
+      rows.map((l) => pick(l.photos as any, "display")),
+    );
     const { data: seo, error: seoError } = await client
       .from("shooting_seo")
       .select("description, image_path")
