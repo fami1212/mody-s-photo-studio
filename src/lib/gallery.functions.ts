@@ -98,7 +98,7 @@ export const listRecentPublishedPhotos = createServerFn({ method: "GET" }).handl
       : [];
   });
   const signed = await signPaths(
-    client,
+    await getAdmin(),
     selected.map((photo) => photo.path),
   );
   const photos: HomeShootingPhoto[] = selected.flatMap((photo) => {
@@ -133,16 +133,16 @@ export const listPublishedPosts = createServerFn({ method: "GET" }).handler(asyn
   const coverIds = list.map((p) => p.cover_photo_id).filter(Boolean) as string[];
   const coversResult = coverIds.length
     ? await client
-        .from("photos")
-        .select("id, storage_path, thumb_path, display_path")
-        .in("id", coverIds)
+      .from("photos")
+      .select("id, storage_path, thumb_path, display_path")
+      .in("id", coverIds)
     : null;
   if (coversResult?.error) throw coversResult.error;
   const covers = coversResult?.data ?? [];
-  const signed = await signPaths(
-    client,
-    covers.map((c) => pick(c, "display")),
-  );
+  const signed = covers.length
+    ? await signPaths(await getAdmin(), covers.map((c) => pick(c, "display")))
+    : {};
+
   const coverUrl = new Map(covers.map((c) => [c.id, signed[pick(c, "display")]]));
 
   return {
@@ -182,10 +182,10 @@ export const getPublishedPost = createServerFn({ method: "GET" })
     if (linksError) throw linksError;
 
     const rows = (links ?? []).filter((l) => l.photos);
-    const signed = await signPaths(
-      client,
-      rows.map((l) => pick(l.photos as any, "display")),
-    );
+    const signed = rows.length
+      ? await signPaths(await getAdmin(), rows.map((l) => pick(l.photos as any, "display")))
+      : {};
+
     const { data: seo, error: seoError } = await client
       .from("shooting_seo")
       .select("description, image_path")
@@ -214,11 +214,11 @@ export const getPublishedPost = createServerFn({ method: "GET" })
             const url = signed[pick(photo, "display")];
             return url
               ? {
-                  id: photo.id as string,
-                  url,
-                  width: photo.width as number | null,
-                  height: photo.height as number | null,
-                }
+                id: photo.id as string,
+                url,
+                width: photo.width as number | null,
+                height: photo.height as number | null,
+              }
               : null;
           })
           .filter(Boolean) as PublicPhoto[],
